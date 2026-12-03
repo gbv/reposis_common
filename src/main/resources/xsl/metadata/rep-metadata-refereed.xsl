@@ -131,7 +131,10 @@
           </xsl:if>
         </td>
         <td>
-          <xsl:value-of select="$node/mods:extension[@type='characteristics']/chars/@refereed" />
+          <xsl:variable name="value" select="$node/mods:extension[@type='characteristics']/chars/@refereed" />
+          <xsl:if test="$value = 'yes' or $value = 'no'">
+            <xsl:value-of select="i18n:translate(concat('rep.refereed.value.', $value))" />
+          </xsl:if>
         </td>
       </tr>
     </xsl:if>

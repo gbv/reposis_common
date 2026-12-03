@@ -158,6 +158,9 @@ Override these message keys to change the texts: `component.mods.metaData.dictio
 `rep.refereed.value.*` (value on the metadata page), `mir.characteristics.yes` and `.no` (editor), `rep.help.refereed`
 (editor help) and `mir.response.facet.mods.refereed.*` (facets).
 
+The Solr fields are always defined by reposis_common, remove them from the project's schema. Do not keep an own
+indexing of these fields next to `rep-refereed-solr.xsl`: they are single-valued and indexing would fail.
+
 Reload the Solr configuration and rebuild the Solr metadata index afterwards.
 
 ### GeoSearch
