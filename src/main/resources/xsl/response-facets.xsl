@@ -7,30 +7,60 @@
                 xmlns:xalan="http://xml.apache.org/xalan"
                 xmlns:fn="http://www.w3.org/2005/xpath-functions"
                 xmlns:str="http://exslt.org/strings"
-                exclude-result-prefixes="i18n mcrxsl repclass encoder xalan fn str">
+                xmlns:exslt="http://exslt.org/common"
+                exclude-result-prefixes="i18n mcrxsl repclass encoder xalan fn str exslt">
 
   <!-- REP-1118 changed from MIR: added xmlns:repclass and repclass to exclude-result-prefixes -->
 
   <xsl:param name="CurrentLang"/>
   <xsl:param name="RequestURL"/>
 
+  <!-- changed from MIR: added xmlns:exslt, CurrentUser and xslInclude:facets for custom facets -->
+  <xsl:param name="CurrentUser"/>
+
+  <xsl:include href="xslInclude:facets"/>
+
   <xsl:variable name="facetProperties" select="document(concat('property:','MIR.Response.Facet.*'))"/>
 
+  <!-- changed from MIR: visibility check moved from template facets, added MIR.Response.Facet.*.User,
+       role names are trimmed -->
+  <xsl:template name="isFacetVisible">
+    <xsl:param name="facet_name"/>
+
+    <xsl:variable name="enabledProperty">
+      <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.Enabled')]"/>
+    </xsl:variable>
+    <xsl:variable name="isEnabled" select="$enabledProperty!='false'"/>
+
+    <xsl:variable name="rolesProperty">
+      <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.Roles')]"/>
+    </xsl:variable>
+    <xsl:variable name="hasRole" select="string-length($rolesProperty)=0 or count(str:tokenize($rolesProperty,',')[mcrxsl:isCurrentUserInRole(normalize-space(.))])!=0"/>
+
+    <xsl:variable name="userProperty">
+      <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.User')]"/>
+    </xsl:variable>
+    <xsl:variable name="hasUser" select="string-length($userProperty)=0 or count(str:tokenize($userProperty,',')[normalize-space(.)=$CurrentUser])!=0"/>
+
+    <xsl:value-of select="$isEnabled and $hasRole and $hasUser"/>
+  </xsl:template>
+
   <xsl:template name="facets">
+    <!-- changed from MIR: render custom facets listed in MIR.Response.Facet.Custom.First -->
+    <xsl:call-template name="customFacets">
+      <xsl:with-param name="property" select="'MIR.Response.Facet.Custom.First'"/>
+    </xsl:call-template>
+
     <xsl:for-each select="/response/lst[@name='facet_counts']/lst[@name='facet_fields']/*">
       <xsl:variable name="facet_name" select="self::node()/@name"/>
 
-      <xsl:variable name="enabledProperty">
-        <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.Enabled')]"/>
+      <xsl:variable name="visible">
+        <xsl:call-template name="isFacetVisible">
+          <xsl:with-param name="facet_name" select="$facet_name"/>
+        </xsl:call-template>
       </xsl:variable>
-      <xsl:variable name="isEnabled" select="$enabledProperty!='false'"/>
 
-      <xsl:variable name="rolesProperty">
-        <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.Roles')]"/>
-      </xsl:variable>
-      <xsl:variable name="hasRole" select="string-length($rolesProperty)=0 or count(str:tokenize($rolesProperty,',')[mcrxsl:isCurrentUserInRole(.)])!=0"/>
-
-      <xsl:if test="$isEnabled and $hasRole and self::node()[@name=$facet_name]/int">
+      <xsl:if test="$visible='true' and self::node()[@name=$facet_name]/int">
 
         <xsl:variable name="classIdProperty">
           <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.ClassId')]"/>
@@ -119,7 +149,52 @@
         </div>
       </xsl:if>
     </xsl:for-each>
+
+    <!-- changed from MIR: render custom facets listed in MIR.Response.Facet.Custom -->
+    <xsl:call-template name="customFacets">
+      <xsl:with-param name="property" select="'MIR.Response.Facet.Custom'"/>
+      <xsl:with-param name="excludeProperty" select="'MIR.Response.Facet.Custom.First'"/>
+    </xsl:call-template>
   </xsl:template>
+
+  <!-- changed from MIR: custom facets -->
+  <xsl:template name="customFacets">
+    <xsl:param name="property"/>
+    <xsl:param name="excludeProperty"/>
+
+    <xsl:variable name="response" select="/response"/>
+
+    <xsl:variable name="customProperty">
+      <xsl:value-of select="$facetProperties/properties/entry[@key=$property]"/>
+    </xsl:variable>
+
+    <xsl:variable name="customFacets">
+      <xsl:for-each select="str:tokenize($customProperty, ',')">
+        <facet name="{normalize-space(.)}"/>
+      </xsl:for-each>
+    </xsl:variable>
+
+    <xsl:variable name="excludedFacets">
+      <xsl:value-of select="concat(',', translate($facetProperties/properties/entry[@key=$excludeProperty], ' ', ''), ',')"/>
+    </xsl:variable>
+
+    <xsl:for-each select="exslt:node-set($customFacets)/facet[string-length(@name) &gt; 0]
+      [not(@name = preceding-sibling::facet/@name)][not(contains($excludedFacets, concat(',', @name, ',')))]">
+      <xsl:variable name="visible">
+        <xsl:call-template name="isFacetVisible">
+          <xsl:with-param name="facet_name" select="@name"/>
+        </xsl:call-template>
+      </xsl:variable>
+      <xsl:if test="$visible='true'">
+        <xsl:apply-templates select="." mode="custom-facet">
+          <xsl:with-param name="response" select="$response"/>
+        </xsl:apply-templates>
+      </xsl:if>
+    </xsl:for-each>
+  </xsl:template>
+
+  <!-- changed from MIR: custom facets without template render nothing -->
+  <xsl:template match="facet" mode="custom-facet" priority="-1"/>
 
   <xsl:template match="/response/lst[@name='facet_counts']/lst[@name='facet_fields']">
     <xsl:param name="facet_name"/>

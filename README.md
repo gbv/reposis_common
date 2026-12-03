@@ -60,13 +60,68 @@ In the example the Variable `timebarField` is used to define the Solr field that
 
 The attributes of the div will be translated to Solr parameters. The following parameters are supported:
 
-| Attribute             | SOLR Parameter or Description  | Default              |
-|-----------------------|--------------------------------|----------------------|
-| data-timebar-start    | facet.range.start              | 0001-01-01T00:00:00Z |
-| data-timebar-end      | facet.range.end                | NOW                  |
-| data-timebar-gap      | facet.range.gap                | +1YEAR               |
-| data-timebar-mincount | facet.mincount                 | 1                    |
-| ata-timebar-height    | the height in PX of the Canvas | 100                  |
+| Attribute                  | SOLR Parameter or Description                               | Default              |
+|----------------------------|-------------------------------------------------------------|----------------------|
+| data-timebar-start         | facet.range.start                                           | 0001-01-01T00:00:00Z |
+| data-timebar-end           | facet.range.end                                             | NOW                  |
+| data-timebar-gap           | facet.range.gap                                             | +1YEAR               |
+| data-timebar-mincount      | facet.mincount                                              | 1                    |
+| data-timebar-height        | the height in PX of the Canvas                              | 100                  |
+| data-timebar-show-on-ready | selector of elements to show when data is loaded, see below |                      |
+| data-timebar-facet         | `field` counts with facet.field instead of facet.range      | range                |
+
+With `data-timebar-facet="field"` the search field must hold the year as number, e.g. `mods.yearIssued`. The time bar
+counts with one facet.field request and filters with `field:[from TO to]`; start, end and gap are not used. This is
+much cheaper than facet.range, which runs one query per year.
+
+Elements matching `data-timebar-show-on-ready` lose their `hidden` attribute and their inline `display` once the time
+bar has data.
+
+### Custom Search Facets
+
+`response-facets.xsl` extends the MIR facet list with facets that are not Solr facet fields, e.g. a time bar.
+A custom facet is a template in mode `custom-facet` that matches `facet[@name='...']` and receives the Solr
+response as parameter `response`. The stylesheet is registered as `facets` include:
+
+```properties
+MCR.URIResolver.xslIncludes.facets=%MCR.URIResolver.xslIncludes.facets%,my-facet.xsl
+MIR.Response.Facet.Custom=%MIR.Response.Facet.Custom%,my.facet
+```
+
+```xslt
+<xsl:template match="facet[@name='my.facet']" mode="custom-facet">
+  <xsl:param name="response"/>
+  <div class="card">...</div>
+</xsl:template>
+```
+
+Custom facets listed in `MIR.Response.Facet.Custom.First` are rendered before the Solr facets, those listed in
+`MIR.Response.Facet.Custom` after them, each in the order of the property. A facet listed in both is rendered first
+only. The visibility properties apply to Solr facets and custom facets, all conditions must be met:
+
+| Property                              | Description                                       |
+|---------------------------------------|---------------------------------------------------|
+| MIR.Response.Facet.{name}.Enabled     | `false` hides the facet                           |
+| MIR.Response.Facet.{name}.Roles       | comma separated roles, empty means all            |
+| MIR.Response.Facet.{name}.User        | comma separated user IDs, empty means all users   |
+
+User IDs of users from other realms than `local` contain the realm, e.g. `alice@uni.de`.
+
+Projects with their own copy of `xsl/response-facets.xsl` hide this one and get neither custom facets nor `.User`.
+
+### Date of Publication Time Bar
+
+A ready-made custom facet shows the publication year as time bar. It uses the Solr field `mods.yearIssued` that MyCoRe
+indexes from `mods:dateIssued`, so no indexing or Solr configuration is needed. To enable it, add the facet:
+
+```properties
+MCR.URIResolver.xslIncludes.facets=%MCR.URIResolver.xslIncludes.facets%,rep-facet-timebar.xsl
+MIR.Response.Facet.Custom=%MIR.Response.Facet.Custom%,mods.yearIssued
+```
+
+Use `MIR.Response.Facet.Custom.First` instead to show the time bar as first facet. The facet stays hidden until
+the time bar has data. The label is the message key `rep.facet.dateIssued`. The bars use the CSS variable
+`--timebar-color` of the `[data-timebar]` element, otherwise the background color of `.btn-secondary`.
 
 ### GeoSearch
 
