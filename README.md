@@ -125,6 +125,41 @@ Use `MIR.Response.Facet.Custom.First` instead to show the time bar as first face
 the time bar has data. The label is the message key `rep.facet.dateIssued`. The bars use the CSS variable
 `--timebar-color` of the `[data-timebar]` element, otherwise the background color of `.btn-secondary`.
 
+### Refereed
+
+Marks a publication as refereed or not refereed in `mods:extension[@type='characteristics']/chars/@refereed`. Without
+a value, the value of the nearest host or series is used, up to three levels up, otherwise it is undetermined (`n/a`).
+To enable it, add the indexing, the display and the editor template:
+
+```properties
+MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep-refereed-solr.xsl
+MCR.URIResolver.xslImports.modsmeta=%MCR.URIResolver.xslImports.modsmeta%,metadata/rep-metadata-refereed.xsl
+MIR.EditorForms.CustomIncludes=%MIR.EditorForms.CustomIncludes%,xslStyle:editor/mir2xeditor:webapp:editor/rep-refereed-includes.xed
+```
+
+Place the field and the cleanup rule in the project's editor customization:
+
+```xml
+<xed:modify ref="admin.fields">
+  <xed:include ref="rep.extension.refereed" before="related.item.search.of.all.items" />
+</xed:modify>
+<xed:modify ref="cleanup-rules">
+  <xed:include ref="rep.refereed.cleanup-rules" />
+</xed:modify>
+```
+
+The Solr field `mods.refereed` holds `yes`, `no` or `n/a`, `mods.refereed.public` only `yes` or `no`. To show them as
+facets, add them to `facet.field` of the `/find` request handler and restrict them with the facet visibility
+properties, e.g. `mods.refereed` for editors only. The metadata page shows the value to guests if it is `yes` or `no`
+and to logged-in users always, with the values of all levels in a popover. Set `REP.Refereed.ShowToGuests=false` to
+hide it from guests.
+
+Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
+`rep.refereed.value.*` (value on the metadata page), `mir.characteristics.yes` and `.no` (editor), `rep.help.refereed`
+(editor help) and `mir.response.facet.mods.refereed.*` (facets).
+
+Reload the Solr configuration and rebuild the Solr metadata index afterwards.
+
 ### GeoSearch
 
 The GeoSearch is a component that show a map with all coordinates of the documents in this repository. 

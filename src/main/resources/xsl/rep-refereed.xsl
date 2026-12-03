@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="1.0"
+  xmlns:mods="http://www.loc.gov/mods/v3"
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+  exclude-result-prefixes="mods">
+
+  <xsl:template name="get-refereed">
+    <xsl:param name="mods" />
+    <xsl:param name="level" select="1" />
+    <xsl:variable name="refereed" select="$mods/mods:extension[@type='characteristics']/chars/@refereed" />
+    <xsl:variable name="hosts" select="$mods/mods:relatedItem[@type='host' or @type='series']" />
+    <xsl:choose>
+      <xsl:when test="$refereed='yes'">
+        <refereed value="yes" level="{$level}" />
+      </xsl:when>
+      <xsl:when test="$refereed='no'">
+        <refereed value="no" level="{$level}" />
+      </xsl:when>
+      <xsl:when test="$level &lt; 4 and $hosts">
+        <xsl:call-template name="get-refereed">
+          <xsl:with-param name="mods" select="$hosts" />
+          <xsl:with-param name="level" select="$level + 1" />
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise>
+        <refereed value="n/a" level="0" />
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+</xsl:stylesheet>
