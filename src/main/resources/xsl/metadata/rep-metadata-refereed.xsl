@@ -81,21 +81,20 @@
                 </thead>
                 <tbody>
                   <xsl:call-template name="refereed-level">
-                    <xsl:with-param name="node" select="$refereed-level-4" />
+                    <xsl:with-param name="nodes" select="$refereed-level-4" />
                     <xsl:with-param name="level" select="4" />
                   </xsl:call-template>
                   <xsl:call-template name="refereed-level">
-                    <xsl:with-param name="node" select="$refereed-level-3" />
+                    <xsl:with-param name="nodes" select="$refereed-level-3" />
                     <xsl:with-param name="level" select="3" />
                   </xsl:call-template>
                   <xsl:call-template name="refereed-level">
-                    <xsl:with-param name="node" select="$refereed-level-2" />
+                    <xsl:with-param name="nodes" select="$refereed-level-2" />
                     <xsl:with-param name="level" select="2" />
                   </xsl:call-template>
                   <xsl:call-template name="refereed-level">
-                    <xsl:with-param name="node" select="$refereed-mods" />
+                    <xsl:with-param name="nodes" select="$refereed-mods" />
                     <xsl:with-param name="level" select="1" />
-                    <xsl:with-param name="always" select="true()" />
                   </xsl:call-template>
                 </tbody>
               </table>
@@ -111,33 +110,34 @@
   </xsl:template>
 
   <xsl:template name="refereed-level">
-    <xsl:param name="node" />
+    <xsl:param name="nodes" />
     <xsl:param name="level" />
-    <xsl:param name="always" select="false()" />
-    <xsl:variable name="title" select="$node/mods:titleInfo/mods:title" />
-    <xsl:variable name="genre" select="substring-after(
-      $node/mods:genre[contains(@authorityURI, 'classifications/mir_genres')]/@valueURI, '#')" />
-    <xsl:if test="$always or $title != '' or $genre != ''">
-      <tr>
-        <xsl:if test="$refereed/@level = $level">
-          <xsl:attribute name="class">fw-bold</xsl:attribute>
-        </xsl:if>
-        <td>
-          <xsl:value-of select="$title" />
-        </td>
-        <td>
-          <xsl:if test="$genre != ''">
-            <xsl:value-of select="mcrxsl:getDisplayName('mir_genres', $genre)" />
+    <xsl:for-each select="$nodes">
+      <xsl:variable name="title" select="mods:titleInfo/mods:title" />
+      <xsl:variable name="genre" select="substring-after(
+        mods:genre[contains(@authorityURI, 'classifications/mir_genres')]/@valueURI, '#')" />
+      <xsl:variable name="value" select="mods:extension[@type='characteristics']/chars/@refereed" />
+      <xsl:if test="$level = 1 or $title != '' or $genre != ''">
+        <tr>
+          <xsl:if test="$refereed/@level = $level and $value = $refereed/@value">
+            <xsl:attribute name="class">fw-bold</xsl:attribute>
           </xsl:if>
-        </td>
-        <td>
-          <xsl:variable name="value" select="$node/mods:extension[@type='characteristics']/chars/@refereed" />
-          <xsl:if test="$value = 'yes' or $value = 'no'">
-            <xsl:value-of select="i18n:translate(concat('rep.refereed.value.', $value))" />
-          </xsl:if>
-        </td>
-      </tr>
-    </xsl:if>
+          <td>
+            <xsl:value-of select="$title" />
+          </td>
+          <td>
+            <xsl:if test="$genre != ''">
+              <xsl:value-of select="mcrxsl:getDisplayName('mir_genres', $genre)" />
+            </xsl:if>
+          </td>
+          <td>
+            <xsl:if test="$value = 'yes' or $value = 'no'">
+              <xsl:value-of select="i18n:translate(concat('rep.refereed.value.', $value))" />
+            </xsl:if>
+          </td>
+        </tr>
+      </xsl:if>
+    </xsl:for-each>
   </xsl:template>
 
 </xsl:stylesheet>
