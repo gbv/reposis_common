@@ -10,7 +10,7 @@
         <xed:bind xpath="mods:extension[@type='characteristics']/chars/@refereed">
           <select class="form-control form-select">
             <option value="">
-              <xed:output i18n="rep.refereed.value.undetermined" />
+              <xed:output i18n="rep.refereed.editor.empty" />
             </option>
             <option value="yes">
               <xed:output i18n="mir.characteristics.yes" />

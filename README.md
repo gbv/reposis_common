@@ -128,8 +128,8 @@ the time bar has data. The label is the message key `rep.facet.dateIssued`. The 
 ### Refereed
 
 Marks a publication as refereed or not refereed in `mods:extension[@type='characteristics']/chars/@refereed`. Without
-a value, it is undetermined. Values of a host or series are not inherited. To enable it, add the indexing, the display
-and the editor template:
+a value, it is undetermined. Set `REP.Refereed.Inherit=true` to use the value of the nearest host or series instead, up
+to three levels up. To enable it, add the indexing, the display and the editor template:
 
 ```properties
 MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep-refereed-solr.xsl
@@ -156,12 +156,22 @@ MIR.Response.Facet.mods.refereed.Value.no.Roles=editor,admin
 MIR.Response.Facet.mods.refereed.Value.undetermined.Roles=editor,admin
 ```
 
-The metadata page always shows the value. Users with one of the roles in `REP.Refereed.Popover.Roles` (default
-`editor,admin`) also get a popover with the values of the publication and its hosts and series.
+The metadata page shows the value to users with one of the roles in `REP.Refereed.Roles`, empty (default) means all
+users including guests. Users with one of the roles in `REP.Refereed.Popover.Roles` (default `editor,admin`) also get
+a popover with the values of the publication and its hosts and series, the value in use is bold. The popover shows
+the genre of the classification `REP.Refereed.GenreClassId` (default `mir_genres`).
+
+| Property                     | Default        | Description                                               |
+|------------------------------|----------------|-----------------------------------------------------------|
+| REP.Refereed.Inherit         | `false`        | `true` uses the value of the nearest host or series       |
+| REP.Refereed.Roles           |                | roles that see the value, empty means all                 |
+| REP.Refereed.Popover.Roles   | `editor,admin` | roles that see the popover                                |
+| REP.Refereed.GenreClassId    | `mir_genres`   | genre classification shown in the popover                 |
 
 Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
-`rep.refereed.value.*` (value on the metadata page and in the editor), `mir.characteristics.yes` and `.no` (editor),
-`rep.help.refereed` (editor help) and `mir.response.facet.mods.refereed.*` (facet).
+`rep.refereed.value.*` (value on the metadata page), `rep.refereed.editor.empty`, `mir.characteristics.yes` and `.no`
+(editor options), `rep.help.refereed` (editor help) and `mir.response.facet.mods.refereed.*` (facet). With inheritance,
+change `rep.refereed.editor.empty` and `rep.help.refereed`, because an empty value is not undetermined then.
 
 The Solr field is always defined by reposis_common, remove it from the project's schema. Do not keep an own indexing
 of this field next to `rep-refereed-solr.xsl`: it is single-valued and indexing would fail. Remove a former
