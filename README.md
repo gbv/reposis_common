@@ -103,15 +103,13 @@ only. The visibility properties apply to Solr facets and custom facets, all cond
 |---------------------------------------|---------------------------------------------------|
 | MIR.Response.Facet.{name}.Enabled     | `false` hides the facet                           |
 | MIR.Response.Facet.{name}.Roles       | comma separated roles, empty means all            |
-| MIR.Response.Facet.{name}.User        | comma separated user IDs, empty means all users   |
 
 A single value of a Solr facet is hidden with `MIR.Response.Facet.{name}.Value.{value}.Roles`, comma separated roles,
 empty means all. A facet without visible values is hidden. This only changes the display, the value can still be
 filtered with a request parameter.
 
-User IDs of users from other realms than `local` contain the realm, e.g. `alice@uni.de`.
-
-Projects with their own copy of `xsl/response-facets.xsl` hide this one and get neither custom facets nor `.User`.
+Projects with their own copy of `xsl/response-facets.xsl` hide this one and get neither custom facets nor
+`.Value.{value}.Roles`.
 
 ### Date of Publication Time Bar
 

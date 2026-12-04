@@ -15,15 +15,13 @@
   <xsl:param name="CurrentLang"/>
   <xsl:param name="RequestURL"/>
 
-  <!-- changed from MIR: added xmlns:exslt, CurrentUser and xslInclude:facets for custom facets -->
-  <xsl:param name="CurrentUser"/>
+  <!-- changed from MIR: added xmlns:exslt and xslInclude:facets for custom facets -->
 
   <xsl:include href="xslInclude:facets"/>
 
   <xsl:variable name="facetProperties" select="document(concat('property:','MIR.Response.Facet.*'))"/>
 
-  <!-- changed from MIR: visibility check moved from template facets, added MIR.Response.Facet.*.User,
-       role names are trimmed -->
+  <!-- changed from MIR: visibility check moved from template facets, role names are trimmed -->
   <xsl:template name="isFacetVisible">
     <xsl:param name="facet_name"/>
 
@@ -37,12 +35,7 @@
     </xsl:variable>
     <xsl:variable name="hasRole" select="string-length($rolesProperty)=0 or count(str:tokenize($rolesProperty,',')[mcrxsl:isCurrentUserInRole(normalize-space(.))])!=0"/>
 
-    <xsl:variable name="userProperty">
-      <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.User')]"/>
-    </xsl:variable>
-    <xsl:variable name="hasUser" select="string-length($userProperty)=0 or count(str:tokenize($userProperty,',')[normalize-space(.)=$CurrentUser])!=0"/>
-
-    <xsl:value-of select="$isEnabled and $hasRole and $hasUser"/>
+    <xsl:value-of select="$isEnabled and $hasRole"/>
   </xsl:template>
 
   <!-- changed from MIR: added MIR.Response.Facet.*.Value.*.Roles -->
