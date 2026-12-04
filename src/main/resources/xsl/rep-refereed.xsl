@@ -6,24 +6,16 @@
 
   <xsl:template name="get-refereed">
     <xsl:param name="mods" />
-    <xsl:param name="level" select="1" />
     <xsl:variable name="refereed" select="$mods/mods:extension[@type='characteristics']/chars/@refereed" />
-    <xsl:variable name="hosts" select="$mods/mods:relatedItem[@type='host' or @type='series']" />
     <xsl:choose>
       <xsl:when test="$refereed='yes'">
-        <refereed value="yes" level="{$level}" />
+        <xsl:text>yes</xsl:text>
       </xsl:when>
       <xsl:when test="$refereed='no'">
-        <refereed value="no" level="{$level}" />
-      </xsl:when>
-      <xsl:when test="$level &lt; 4 and $hosts">
-        <xsl:call-template name="get-refereed">
-          <xsl:with-param name="mods" select="$hosts" />
-          <xsl:with-param name="level" select="$level + 1" />
-        </xsl:call-template>
+        <xsl:text>no</xsl:text>
       </xsl:when>
       <xsl:otherwise>
-        <refereed value="n/a" level="0" />
+        <xsl:text>undetermined</xsl:text>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>

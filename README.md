@@ -128,8 +128,8 @@ the time bar has data. The label is the message key `rep.facet.dateIssued`. The 
 ### Refereed
 
 Marks a publication as refereed or not refereed in `mods:extension[@type='characteristics']/chars/@refereed`. Without
-a value, the value of the nearest host or series is used, up to three levels up, otherwise it is undetermined (`n/a`).
-To enable it, add the indexing, the display and the editor template:
+a value, it is undetermined. Values of a host or series are not inherited. To enable it, add the indexing, the display
+and the editor template:
 
 ```properties
 MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep-refereed-solr.xsl
@@ -148,18 +148,24 @@ Place the field and the cleanup rule in the project's editor customization:
 </xed:modify>
 ```
 
-The Solr field `mods.refereed` holds `yes`, `no` or `n/a`, `mods.refereed.public` only `yes` or `no`. To show them as
-facets, add them to `facet.field` of the `/find` request handler and restrict them with the facet visibility
-properties, e.g. `mods.refereed` for editors only. The metadata page shows the value to guests if it is `yes` or `no`
-and to logged-in users always, with the values of all levels in a popover. Set `REP.Refereed.ShowToGuests=false` to
-hide it from guests.
+The Solr field `mods.refereed` holds `yes`, `no` or `undetermined`. To show it as facet, add it to `facet.field` of the
+`/find` request handler. Restrict values with the facet value visibility, e.g. only `yes` for guests and submitters:
+
+```properties
+MIR.Response.Facet.mods.refereed.Value.no.Roles=editor,admin
+MIR.Response.Facet.mods.refereed.Value.undetermined.Roles=editor,admin
+```
+
+The metadata page always shows the value. Users with one of the roles in `REP.Refereed.Popover.Roles` (default
+`editor,admin`) also get a popover with the values of the publication and its hosts and series.
 
 Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
-`rep.refereed.value.*` (value on the metadata page), `mir.characteristics.yes` and `.no` (editor), `rep.help.refereed`
-(editor help) and `mir.response.facet.mods.refereed.*` (facets).
+`rep.refereed.value.*` (value on the metadata page and in the editor), `mir.characteristics.yes` and `.no` (editor),
+`rep.help.refereed` (editor help) and `mir.response.facet.mods.refereed.*` (facet).
 
-The Solr fields are always defined by reposis_common, remove them from the project's schema. Do not keep an own
-indexing of these fields next to `rep-refereed-solr.xsl`: they are single-valued and indexing would fail.
+The Solr field is always defined by reposis_common, remove it from the project's schema. Do not keep an own indexing
+of this field next to `rep-refereed-solr.xsl`: it is single-valued and indexing would fail. Remove a former
+`mods.refereed.public` field and its facet configuration.
 
 Reload the Solr configuration and rebuild the Solr metadata index afterwards.
 
