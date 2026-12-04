@@ -19,6 +19,9 @@
       <xsl:when test="$refereed='no'">
         <refereed value="no" level="{$level}" />
       </xsl:when>
+      <xsl:when test="$refereed='undetermined'">
+        <refereed value="undetermined" level="{$level}" />
+      </xsl:when>
       <xsl:when test="$inherit and $level &lt; 4 and $hosts">
         <xsl:call-template name="get-refereed">
           <xsl:with-param name="mods" select="$hosts" />

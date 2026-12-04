@@ -137,7 +137,7 @@
             </xsl:if>
           </td>
           <td>
-            <xsl:if test="$value = 'yes' or $value = 'no'">
+            <xsl:if test="$value = 'yes' or $value = 'no' or $value = 'undetermined'">
               <xsl:value-of select="i18n:translate(concat('rep.refereed.value.', $value))" />
             </xsl:if>
           </td>
