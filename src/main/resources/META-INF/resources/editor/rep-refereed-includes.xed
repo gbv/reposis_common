@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xed:template xmlns:mir="http://www.mycore.de/mir" xmlns:xed="http://www.mycore.de/xeditor">
+
+  <xed:template id="rep.extension.refereed">
+    <div class="mir-form-group row {$xed-validation-marker}">
+      <label class="col-md-3 col-form-label text-end form-label">
+        <xed:output i18n="component.mods.metaData.dictionary.refereed" />
+      </label>
+      <div class="col-md-6">
+        <xed:bind xpath="mods:extension[@type='characteristics']/chars/@refereed">
+          <select class="form-control form-select">
+            <option value="">
+              <xed:output i18n="mir.select.optional" />
+            </option>
+            <option value="yes">
+              <xed:output i18n="mir.characteristics.yes" />
+            </option>
+            <option value="no">
+              <xed:output i18n="mir.characteristics.no" />
+            </option>
+            <xed:if test="$REP.Refereed.Editor.Undetermined = 'true'">
+              <option value="undetermined">
+                <xed:output i18n="rep.refereed.editor.undetermined" />
+              </option>
+            </xed:if>
+          </select>
+        </xed:bind>
+      </div>
+      <mir:help-pmud help-text="{i18n:rep.help.refereed}" />
+    </div>
+  </xed:template>
+
+  <xed:template id="rep.refereed.cleanup-rules">
+    <xed:cleanup-rule xpath="//mods:extension[@type='characteristics']"
+      relevant-if="(string-length(chars/@refereed) &gt; 0)" />
+  </xed:template>
+
+</xed:template>
