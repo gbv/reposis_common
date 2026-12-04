@@ -45,6 +45,18 @@
     <xsl:value-of select="$isEnabled and $hasRole and $hasUser"/>
   </xsl:template>
 
+  <!-- changed from MIR: added MIR.Response.Facet.*.Value.*.Roles -->
+  <xsl:template name="isFacetValueVisible">
+    <xsl:param name="facet_name"/>
+    <xsl:param name="value"/>
+
+    <xsl:variable name="rolesProperty">
+      <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.Value.', $value, '.Roles')]"/>
+    </xsl:variable>
+
+    <xsl:value-of select="string-length($rolesProperty)=0 or count(str:tokenize($rolesProperty,',')[mcrxsl:isCurrentUserInRole(normalize-space(.))])!=0"/>
+  </xsl:template>
+
   <xsl:template name="facets">
     <!-- changed from MIR: render custom facets listed in MIR.Response.Facet.Custom.First -->
     <xsl:call-template name="customFacets">
@@ -60,7 +72,25 @@
         </xsl:call-template>
       </xsl:variable>
 
-      <xsl:if test="$visible='true' and self::node()[@name=$facet_name]/int">
+      <!-- changed from MIR: facet values hidden by MIR.Response.Facet.*.Value.*.Roles -->
+      <xsl:variable name="visibleValuesResult">
+        <xsl:if test="$visible='true'">
+          <xsl:for-each select="int">
+            <xsl:variable name="valueVisible">
+              <xsl:call-template name="isFacetValueVisible">
+                <xsl:with-param name="facet_name" select="$facet_name"/>
+                <xsl:with-param name="value" select="@name"/>
+              </xsl:call-template>
+            </xsl:variable>
+            <xsl:if test="$valueVisible='true'">
+              <value name="{@name}"/>
+            </xsl:if>
+          </xsl:for-each>
+        </xsl:if>
+      </xsl:variable>
+      <xsl:variable name="visibleValues" select="exslt:node-set($visibleValuesResult)/value"/>
+
+      <xsl:if test="$visible='true' and $visibleValues">
 
         <xsl:variable name="classIdProperty">
           <xsl:value-of select="$facetProperties/properties/entry[@key=concat('MIR.Response.Facet.', $facet_name, '.ClassId')]"/>
@@ -143,6 +173,7 @@
                 <xsl:with-param name="classId" select="$classId"/>
                 <xsl:with-param name="categoryClassValues" select="$categoryClassValues='true'"/>
                 <xsl:with-param name="parameterValues" select="$parameterValues='true'"/>
+                <xsl:with-param name="visibleValues" select="$visibleValues"/>
               </xsl:apply-templates>
             </ul>
           </div>
@@ -201,8 +232,9 @@
     <xsl:param name="classId" select="$facet_name"/>
     <xsl:param name="categoryClassValues" select="false()"/>
     <xsl:param name="parameterValues" select="false()"/>
+    <xsl:param name="visibleValues" select="lst[@name=$facet_name]/int"/>
 
-    <xsl:for-each select="lst[@name=$facet_name]/int">
+    <xsl:for-each select="lst[@name=$facet_name]/int[@name=$visibleValues/@name]">
       <xsl:variable name="fqValue">
         <xsl:choose>
           <xsl:when test="$categoryClassValues = true()">
