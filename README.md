@@ -103,11 +103,13 @@ only. The visibility properties apply to Solr facets and custom facets, all cond
 |---------------------------------------|---------------------------------------------------|
 | MIR.Response.Facet.{name}.Enabled     | `false` hides the facet                           |
 | MIR.Response.Facet.{name}.Roles       | comma separated roles, empty means all            |
-| MIR.Response.Facet.{name}.User        | comma separated user IDs, empty means all users   |
 
-User IDs of users from other realms than `local` contain the realm, e.g. `alice@uni.de`.
+A single value of a Solr facet is hidden with `MIR.Response.Facet.{name}.Value.{value}.Roles`, comma separated roles,
+empty means all. A facet without visible values is hidden. This only changes the display, the value can still be
+filtered with a request parameter.
 
-Projects with their own copy of `xsl/response-facets.xsl` hide this one and get neither custom facets nor `.User`.
+Projects with their own copy of `xsl/response-facets.xsl` hide this one and get neither custom facets nor
+`.Value.{value}.Roles`.
 
 ### Date of Publication Time Bar
 
@@ -122,6 +124,63 @@ MIR.Response.Facet.Custom=%MIR.Response.Facet.Custom%,mods.yearIssued
 Use `MIR.Response.Facet.Custom.First` instead to show the time bar as first facet. The facet stays hidden until
 the time bar has data. The label is the message key `rep.facet.dateIssued`. The bars use the CSS variable
 `--timebar-color` of the `[data-timebar]` element, otherwise the background color of `.btn-secondary`.
+
+### Refereed
+
+Marks a publication as refereed (`yes`), not refereed (`no`) or explicitly undetermined (`undetermined`) in
+`mods:extension[@type='characteristics']/chars/@refereed`. Without a value, it is undetermined as well. Set
+`REP.Refereed.Inherit=true` to use the value of the nearest host or series instead, up to three levels up. An explicit
+`undetermined` stops the inheritance. To enable it, add the indexing, the display and the editor template:
+
+```properties
+MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep-refereed-solr.xsl
+MCR.URIResolver.xslImports.modsmeta=%MCR.URIResolver.xslImports.modsmeta%,metadata/rep-metadata-refereed.xsl
+MIR.EditorForms.CustomIncludes=%MIR.EditorForms.CustomIncludes%,xslStyle:editor/mir2xeditor:webapp:editor/rep-refereed-includes.xed
+```
+
+Place the field and the cleanup rule in the project's editor customization:
+
+```xml
+<xed:modify ref="admin.fields">
+  <xed:include ref="rep.extension.refereed" before="related.item.search.of.all.items" />
+</xed:modify>
+<xed:modify ref="cleanup-rules">
+  <xed:include ref="rep.refereed.cleanup-rules" />
+</xed:modify>
+```
+
+The Solr field `mods.refereed` holds `yes`, `no` or `undetermined`. To show it as facet, add it to `facet.field` of the
+`/find` request handler. Restrict values with the facet value visibility, e.g. only `yes` for guests and submitters:
+
+```properties
+MIR.Response.Facet.mods.refereed.Value.no.Roles=editor,admin
+MIR.Response.Facet.mods.refereed.Value.undetermined.Roles=editor,admin
+```
+
+The metadata page shows the value to users with one of the roles in `REP.Refereed.Roles`, empty (default) means all
+users including guests. Users with one of the roles in `REP.Refereed.Popover.Roles` (default `editor,admin`) also get
+a popover with the values of the publication and its hosts and series, the value in use is bold. The popover shows
+the genre of the classification `REP.Refereed.GenreClassId` (default `mir_genres`).
+
+| Property                         | Default        | Description                                          |
+|----------------------------------|----------------|------------------------------------------------------|
+| REP.Refereed.Inherit             | `false`        | `true` uses the value of the nearest host or series  |
+| REP.Refereed.Editor.Undetermined | `false`        | `true` offers `undetermined` as option in the editor |
+| REP.Refereed.Roles               |                | roles that see the value, empty means all            |
+| REP.Refereed.Popover.Roles       | `editor,admin` | roles that see the popover                           |
+| REP.Refereed.GenreClassId        | `mir_genres`   | genre classification shown in the popover            |
+
+Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
+`rep.refereed.value.*` (value on the metadata page and in the popover), `mir.characteristics.yes` and `.no`,
+`rep.refereed.editor.undetermined` (editor options), `rep.help.refereed` (editor help) and
+`mir.response.facet.mods.refereed.*` (facet). With inheritance, change `rep.help.refereed`, because an empty value is
+not undetermined then.
+
+The Solr field is always defined by reposis_common, remove it from the project's schema. Do not keep an own indexing
+of this field next to `rep-refereed-solr.xsl`: it is single-valued and indexing would fail. Remove a former
+`mods.refereed.public` field and its facet configuration.
+
+Reload the Solr configuration and rebuild the Solr metadata index afterwards.
 
 ### GeoSearch
 
