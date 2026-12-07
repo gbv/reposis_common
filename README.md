@@ -130,12 +130,11 @@ the time bar has data. The label is the message key `rep.facet.dateIssued`. The 
 Marks a publication as refereed (`yes`), not refereed (`no`) or explicitly undetermined (`undetermined`) in
 `mods:extension[@type='characteristics']/chars/@refereed`. Without a value, it is undetermined as well. Set
 `REP.Refereed.Inherit=true` to use the value of the nearest host or series instead, up to three levels up. An explicit
-`undetermined` stops the inheritance. To enable it, add the indexing, the display and the editor template:
+`undetermined` stops the inheritance. To enable it, add the indexing and the display:
 
 ```properties
 MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep-refereed-solr.xsl
 MCR.URIResolver.xslImports.modsmeta=%MCR.URIResolver.xslImports.modsmeta%,metadata/rep-metadata-refereed.xsl
-MIR.EditorForms.CustomIncludes=%MIR.EditorForms.CustomIncludes%,xslStyle:editor/mir2xeditor:webapp:editor/rep-refereed-includes.xed
 ```
 
 Place the field and the cleanup rule in the project's editor customization:
@@ -172,9 +171,9 @@ the genre of the classification `REP.Refereed.GenreClassId` (default `mir_genres
 
 Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
 `rep.refereed.value.*` (value on the metadata page and in the popover), `mir.characteristics.yes` and `.no`,
-`rep.refereed.editor.undetermined` (editor options), `rep.help.refereed` (editor help) and
-`mir.response.facet.mods.refereed.*` (facet). With inheritance, change `rep.help.refereed`, because an empty value is
-not undetermined then.
+`rep.editor.refereed.undetermined` (editor options), `rep.editor.refereed.help` (editor help) and
+`mir.response.facet.mods.refereed.*` (facet). With inheritance, change `rep.editor.refereed.help`, because an empty
+value is not undetermined then.
 
 The Solr field is always defined by reposis_common, remove it from the project's schema. Do not keep an own indexing
 of this field next to `rep-refereed-solr.xsl`: it is single-valued and indexing would fail. Remove a former
@@ -187,9 +186,11 @@ Reload the Solr configuration and rebuild the Solr metadata index afterwards.
 `rep-editor-includes.xed` is added to `MIR.EditorForms.CustomIncludes` by default and provides templates that
 projects can use in their editor customization:
 
-| Template         | Description                                                  |
-|------------------|--------------------------------------------------------------|
-| `rep.ddc.repeat` | Dewey Decimal Classification (`DDC`), replaces `sdnb.repeat` |
+| Template                     | Description                                                  |
+|------------------------------|--------------------------------------------------------------|
+| `rep.ddc.repeat`             | Dewey Decimal Classification (`DDC`), replaces `sdnb.repeat` |
+| `rep.extension.refereed`     | Refereed field, see [Refereed](#refereed)                    |
+| `rep.refereed.cleanup-rules` | Cleanup rule for the refereed field                          |
 
 ### GeoSearch
 
