@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xed:template xmlns:mir="http://www.mycore.de/mir" xmlns:xed="http://www.mycore.de/xeditor">
+
+  <xed:template id="rep.ddc.repeat">
+    <xed:repeat xpath="mods:classification[@authority='ddc'][@displayLabel='ddc']" min="1" max="10" method="build">
+      <div class="mir-form-group row required {$xed-validation-marker}">
+        <label class="col-md-3 col-form-label text-end form-label">
+          <xed:output i18n="rep.editor.ddc" />
+          :
+        </label>
+        <div class="col-md-6">
+          <select class="form-control form-control-inline mir-form__js-select--large form-select">
+            <option value="">
+              <xed:output i18n="mir.select" />
+            </option>
+            <xed:include uri="xslStyle:items2options:classification:editor:-1:children:DDC" />
+          </select>
+        </div>
+        <mir:help-pmud help-text="{i18n:rep.editor.ddc.help}" pmud="true" />
+      </div>
+    </xed:repeat>
+    <xed:validate
+      xpath="//mods:mods/mods:classification[@authority='ddc'][@displayLabel='ddc']"
+      required="true"
+      i18n="rep.editor.ddc.validation"
+      display="global" />
+  </xed:template>
+
+</xed:template>

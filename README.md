@@ -182,6 +182,15 @@ of this field next to `rep-refereed-solr.xsl`: it is single-valued and indexing 
 
 Reload the Solr configuration and rebuild the Solr metadata index afterwards.
 
+### Editor Templates
+
+`rep-editor-includes.xed` is added to `MIR.EditorForms.CustomIncludes` by default and provides templates that
+projects can use in their editor customization:
+
+| Template         | Description                                                  |
+|------------------|--------------------------------------------------------------|
+| `rep.ddc.repeat` | Dewey Decimal Classification (`DDC`), replaces `sdnb.repeat` |
+
 ### GeoSearch
 
 The GeoSearch is a component that show a map with all coordinates of the documents in this repository. 
