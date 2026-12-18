@@ -1,5 +1,9 @@
 window.addEventListener('load', function () {
     document.querySelectorAll('[data-timebar]').forEach(function (timebar) {
+        if (timebar.hasAttribute('data-timebar-initialized')) {
+            return;
+        }
+        timebar.setAttribute('data-timebar-initialized', 'true');
         let timebarShowOnReady = timebar.getAttribute('data-timebar-show-on-ready');
         timebar.style.position = 'relative';
 
@@ -14,6 +18,7 @@ window.addEventListener('load', function () {
 
         const selectorRadius = 7;
         const searchField = timebar.getAttribute('data-search-field') || "publish.date.range";
+        const isFieldFacet = timebar.getAttribute('data-timebar-facet') === 'field';
 
         let selectorStart = document.createElement('div');
         selectorStart.style.position = 'absolute';
@@ -237,7 +242,9 @@ window.addEventListener('load', function () {
             canvas.style.width = "100%";
             canvas.style.height = (parseInt(timebar.getAttribute('data-timebar-height')) || 100) - 3 + 'px';
 
-            context.fillStyle =  window.getComputedStyle(buttonApply).backgroundColor;
+            const timebarColor = window.getComputedStyle(timebar).getPropertyValue('--timebar-color').trim();
+            context.fillStyle = timebarColor && CSS.supports('color', timebarColor)
+                ? timebarColor : window.getComputedStyle(buttonApply).backgroundColor;
 
 
             context.beginPath()
@@ -430,7 +437,13 @@ window.addEventListener('load', function () {
                     urlSearchParams.append("fq", value);
                 });
             }
-            urlSearchParams.append('fq', searchField + ":[" + startFormValue + "-01-01 TO " + endFormValue + "-12-31]");
+            if (isFieldFacet) {
+                urlSearchParams.append('fq', searchField + ":[" + startFormValue + " TO " + endFormValue + "]");
+            } else {
+                const startYear = String(startFormValue).padStart(4, '0');
+                const endYear = String(endFormValue).padStart(4, '0');
+                urlSearchParams.append('fq', searchField + ":[" + startYear + "-01-01 TO " + endYear + "-12-31]");
+            }
             location.search = urlSearchParams.toString();
         });
 
@@ -465,9 +478,13 @@ window.addEventListener('load', function () {
             const urlSearchParams = new URLSearchParams(location.search);
             urlSearchParams.getAll('fq').forEach(function (value) {
                 if (value.startsWith(searchField + ':')) {
-                    const groups = /.+:\[(?<start>\d{0,4})-\d{0,2}-\d{0,2} TO (?<end>\d{0,4})-\d{0,2}-\d{0,2}]/.exec(value).groups;
-                    formStart.value = groups.start;
-                    formEnd.value = groups.end;
+                    const match = /:\[(?<start>\d{1,4})(?:-\d{1,2}-\d{1,2})? TO (?<end>\d{1,4})(?:-\d{1,2}-\d{1,2})?]/
+                        .exec(value);
+                    if (match === null) {
+                        return;
+                    }
+                    formStart.value = parseInt(match.groups.start).toString();
+                    formEnd.value = parseInt(match.groups.end).toString();
 
                     if (validateForm()) {
                         updateGradient();
@@ -506,10 +523,16 @@ window.addEventListener('load', function () {
                 }
                 urlSearchParams.append("rows", "0");
                 urlSearchParams.append("facet", "true");
-                urlSearchParams.append("facet.range", searchField);
-                urlSearchParams.append("facet.range.start", timebar.getAttribute("data-timebar-start") || "0001-01-01T00:00:00Z");
-                urlSearchParams.append("facet.range.end", timebar.getAttribute("data-timebar-end") || "NOW");
-                urlSearchParams.append("facet.range.gap", timebar.getAttribute("data-timebar-gap") || "+1YEAR");
+                if (isFieldFacet) {
+                    urlSearchParams.append("facet.field", searchField);
+                    urlSearchParams.append("f." + searchField + ".facet.limit", "-1");
+                    urlSearchParams.append("f." + searchField + ".facet.sort", "index");
+                } else {
+                    urlSearchParams.append("facet.range", searchField);
+                    urlSearchParams.append("facet.range.start", timebar.getAttribute("data-timebar-start") || "0001-01-01T00:00:00Z");
+                    urlSearchParams.append("facet.range.end", timebar.getAttribute("data-timebar-end") || "NOW");
+                    urlSearchParams.append("facet.range.gap", timebar.getAttribute("data-timebar-gap") || "+1YEAR");
+                }
                 urlSearchParams.append("facet.mincount", timebar.getAttribute("data-timebar-mincount") || "1");
 
                 const request = new XMLHttpRequest();
@@ -518,21 +541,36 @@ window.addEventListener('load', function () {
                 request.addEventListener('readystatechange', function () {
                     if (this.readyState === 4 && this.status === 200) {
                         const xml = this.responseXML;
-                        const result = xml.evaluate('//lst[@name="facet_ranges"]/lst[@name="' + searchField + '"]/lst[@name="counts"]', xml, null);
+                        if (xml === null) {
+                            return;
+                        }
+                        const countsPath = isFieldFacet
+                            ? '//lst[@name="facet_fields"]/lst[@name="' + searchField + '"]'
+                            : '//lst[@name="facet_ranges"]/lst[@name="' + searchField + '"]/lst[@name="counts"]';
+                        const result = xml.evaluate(countsPath, xml, null);
                         let node = result.iterateNext();
+                        if (node === null) {
+                            return;
+                        }
                         node.childNodes.forEach(function (value) {
                             if (value.nodeType === Node.ELEMENT_NODE) {
                                 const yearStr = value.getAttribute('name');
                                 const year = parseInt(yearStr.split('-')[0]);
                                 const count = parseInt(value.textContent);
-                                data.push([year, count]);
+                                if (!isNaN(year) && !isNaN(count)) {
+                                    data.push([year, count]);
+                                }
                             }
                         });
 
                         if(data.length > 0) {
                             if(timebarShowOnReady!==null && timebarShowOnReady.length>0) {
                                 document.querySelectorAll(timebarShowOnReady).forEach(function (value) {
-                                    value.style.display = 'block';
+                                    value.removeAttribute('hidden');
+                                    value.style.display = '';
+                                    if (window.getComputedStyle(value).display === 'none') {
+                                        value.style.display = 'block';
+                                    }
                                 });
                             }
 

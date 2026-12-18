@@ -31,5 +31,12 @@
       "source": "common.mods.coordinates",
       "dest": "common.mods.coordinates.str"
     }
+  },
+  {
+    "add-field": {
+      "name": "mods.refereed",
+      "type": "string",
+      "multiValued": false
+    }
   }
 ]
