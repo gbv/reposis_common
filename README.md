@@ -7,6 +7,32 @@ This is a collection of common code used by the reposis projects.
 * run `mvn clean install`
 * copy jar to ~/.mycore/(dev-)mir/lib/
 
+## Stylesheet Locations
+
+Stylesheets of reposis-common are located in `xslt/rep/`, overrides of MIR stylesheets in `xslt/mir/` at the MIR path
+and overrides of MyCoRe stylesheets directly in `xslt/`. With 2026.12 the following stylesheets were moved; projects
+have to update references and own overrides:
+
+| Old | New |
+|-----|-----|
+| `xslt/common-solr.xsl` | `xslt/rep/solr/indexing/fields.xsl` |
+| `xslt/response-WKT.xsl` | `xslt/rep/solr/response/wkt.xsl` |
+| `xslt/functions/repgeoutils.xsl` | `xslt/rep/functions/repgeoutils.xsl` |
+| `xslt/e-mail-contact.xsl` | `xslt/rep/mail/contact.xsl` |
+| `xslt/rep-layout-utils.xsl` | `xslt/rep/layout/utils.xsl` |
+| `xslt/sitelinks-page.xsl` | `xslt/rep/sitelinks/page.xsl` |
+| `xslt/metadata/rep-codemeta-metadata.xsl` | `xslt/rep/object-page/boxes/codemeta.xsl` |
+| `xslt/metadata/rep-metadata-utils.xsl` | `xslt/rep/object-page/boxes/utils.xsl` |
+| `xslt/mycoreobject2codemeta-jsonld.xsl` | `xslt/rep/codemeta/mycoreobject2jsonld.xsl` |
+| `xslt/codemeta-jsonld2rdf.xsl` | `xslt/rep/codemeta/jsonld2rdf.xsl` |
+| `xslt/migration/fix-subject-topics-split.xsl` | `xslt/rep/migration/fix-subject-topics-split.xsl` |
+| `xslt/mir/layout/error.xsl` | `xslt/rep/layout/error.xsl` |
+
+Contact forms have to use `<input type="hidden" name="transformer" value="e-mail-contact" />` instead of the
+deprecated `name="xsl"`, which loads `xslt/e-mail-contact.xsl` directly. The transformers `e-mail-contact`,
+`response-WKT` and `sitelinks-page` are configured with `MCR.ContentTransformer.{id}.Stylesheet`, a project
+overrides them with this property.
+
 ## Features
 
 
@@ -407,7 +433,8 @@ It can then look like this:
 
 ### Error Page
 
-The stylesheet `xslt/mir/layout/error.xsl` overrides the MIR error page and customizes the contact email addresses.
+The stylesheet `xslt/rep/layout/error.xsl` replaces the MIR error page (`MCR.ContentTransformer.mcr_error.Stylesheet`) and
+customizes the contact email addresses.
 For 401 and 403 errors it distinguishes by login state rather than by status code, since servlets usually respond
 with 403 even for guests: guests get a login link, logged-in users a "permission denied" message.
 Further error-page-specific templates can be integrated using the `xslInclude:ErrorPage` hook.  
@@ -422,10 +449,10 @@ Codemeta metadata view and export can be enabled via mycore.properties:
 
 ```properties
 # Enable CodeMeta metadata display
-MCR.URIResolver.xslImports.modsmeta=%MCR.URIResolver.xslImports.modsmeta%,metadata/rep-codemeta-metadata.xsl
+MCR.URIResolver.xslImports.modsmeta=%MCR.URIResolver.xslImports.modsmeta%,rep/object-page/boxes/codemeta.xsl
 MIR.Layout.Start=%MIR.Layout.Start%,rep-codemeta-metadata
 # Enable CodeMeta metadata export
-MCR.ContentTransformer.mods2codemeta-jsonld.Stylesheet=xslt/mycoreobject2codemeta-jsonld.xsl
+MCR.ContentTransformer.mods2codemeta-jsonld.Stylesheet=xslt/rep/codemeta/mycoreobject2jsonld.xsl
 MCR.ContentTransformer.mods2codemeta-jsonld.TransformerFactoryClass=net.sf.saxon.TransformerFactoryImpl
 MCR.Export.Transformers=%MCR.Export.Transformers%,mods2codemeta-jsonld:CodeMeta
 ```
@@ -435,7 +462,7 @@ MCR.Export.Transformers=%MCR.Export.Transformers%,mods2codemeta-jsonld:CodeMeta
 OAI Codemeta set can be enabled via mycore.properties:
 
 ```properties
-MCR.ContentTransformer.oai-codemeta.Stylesheet=xslt/mycoreobject2codemeta-jsonld.xsl,xslt/codemeta-jsonld2rdf.xsl
+MCR.ContentTransformer.oai-codemeta.Stylesheet=xslt/rep/codemeta/mycoreobject2jsonld.xsl,xslt/rep/codemeta/jsonld2rdf.xsl
 MCR.ContentTransformer.oai-codemeta.TransformerFactoryClass=net.sf.saxon.TransformerFactoryImpl
 MCR.OAIDataProvider.MetadataFormat.codemeta.Schema=http://www.openarchives.org/OAI/2.0/rdf.xsd
 MCR.OAIDataProvider.MetadataFormat.codemeta.Namespace=http://www.w3.org/1999/02/22-rdf-syntax-ns#

@@ -6,7 +6,7 @@
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   exclude-result-prefixes="#all">
 
-  <xsl:import href="xslImport:solr-document:common-solr.xsl" />
+  <xsl:import href="xslImport:solr-document:rep/solr/indexing/fields.xsl" />
 
   <xsl:template match="mycoreobject[contains(@ID,'_mods_')]">
     <xsl:apply-templates select="metadata/def.modsContainer/modsContainer/mods:mods" mode="common" />

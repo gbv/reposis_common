@@ -146,7 +146,7 @@ public class SitelinksPageXslTest {
         String xml = "<sitelinks-page><page number=\"" + number + "\" total-count=\"" + totalCount
             + "\" year=\"2026\"><object-ids>" + objectId + "</object-ids></page></sitelinks-page>";
         StreamSource stylesheet = new StreamSource(
-            SitelinksPageXslTest.class.getClassLoader().getResource("xslt/sitelinks-page.xsl").toExternalForm());
+            SitelinksPageXslTest.class.getClassLoader().getResource("xslt/rep/sitelinks/page.xsl").toExternalForm());
         TransformerFactory factory = TransformerFactory.newInstance(SAXON, null);
         factory.setURIResolver(MCRURIResolver.obtainInstance());
         Transformer transformer = factory.newTransformer(stylesheet);
