@@ -86,13 +86,140 @@ In the example the Variable `timebarField` is used to define the Solr field that
 
 The attributes of the div will be translated to Solr parameters. The following parameters are supported:
 
-| Attribute             | SOLR Parameter or Description  | Default              |
-|-----------------------|--------------------------------|----------------------|
-| data-timebar-start    | facet.range.start              | 0001-01-01T00:00:00Z |
-| data-timebar-end      | facet.range.end                | NOW                  |
-| data-timebar-gap      | facet.range.gap                | +1YEAR               |
-| data-timebar-mincount | facet.mincount                 | 1                    |
-| ata-timebar-height    | the height in PX of the Canvas | 100                  |
+| Attribute                  | SOLR Parameter or Description                               | Default              |
+|----------------------------|-------------------------------------------------------------|----------------------|
+| data-timebar-start         | facet.range.start                                           | 0001-01-01T00:00:00Z |
+| data-timebar-end           | facet.range.end                                             | NOW                  |
+| data-timebar-gap           | facet.range.gap                                             | +1YEAR               |
+| data-timebar-mincount      | facet.mincount                                              | 1                    |
+| data-timebar-height        | the height in PX of the Canvas                              | 100                  |
+| data-timebar-show-on-ready | selector of elements to show when data is loaded, see below |                      |
+| data-timebar-facet         | `field` counts with facet.field instead of facet.range      | range                |
+
+With `data-timebar-facet="field"` the search field must hold the year as number, e.g. `mods.yearIssued`. The time bar
+counts with one facet.field request and filters with `field:[from TO to]`; start, end and gap are not used. This is
+much cheaper than facet.range, which runs one query per year.
+
+Elements matching `data-timebar-show-on-ready` lose their `hidden` attribute and their inline `display` once the time
+bar has data.
+
+### Custom Search Facets
+
+`xslt/mir/solr/response/facets.xsl` extends the MIR facet list with facets that are not Solr facet fields, e.g. a time bar.
+A custom facet is a template in mode `custom-facet` that matches `facet[@name='...']` and receives the Solr
+response as parameter `response`. The stylesheet is registered as `facets` include:
+
+```properties
+MCR.URIResolver.xslIncludes.facets=%MCR.URIResolver.xslIncludes.facets%,my-facet.xsl
+MIR.Response.Facet.Custom=%MIR.Response.Facet.Custom%,my.facet
+```
+
+```xslt
+<xsl:template match="facet[@name='my.facet']" mode="custom-facet">
+  <xsl:param name="response"/>
+  <div class="card">...</div>
+</xsl:template>
+```
+
+Custom facets listed in `MIR.Response.Facet.Custom.First` are rendered before the Solr facets, those listed in
+`MIR.Response.Facet.Custom` after them, each in the order of the property. A facet listed in both is rendered first
+only. The visibility properties apply to Solr facets and custom facets, all conditions must be met:
+
+| Property                              | Description                                       |
+|---------------------------------------|---------------------------------------------------|
+| MIR.Response.Facet.{name}.Enabled     | `false` hides the facet                           |
+| MIR.Response.Facet.{name}.Roles       | comma separated roles, empty means all            |
+
+A single value of a Solr facet is hidden with `MIR.Response.Facet.{name}.Value.{value}.Roles`, comma separated roles,
+empty means all. A facet without visible values is hidden. This only changes the display, the value can still be
+filtered with a request parameter.
+
+Projects with their own copy of `xslt/mir/solr/response/facets.xsl` hide this one and get neither custom facets nor
+`.Value.{value}.Roles`.
+
+### Date of Publication Time Bar
+
+A ready-made custom facet shows the publication year as time bar. It uses the Solr field `mods.yearIssued` that MyCoRe
+indexes from `mods:dateIssued`, so no indexing or Solr configuration is needed. To enable it, add the facet:
+
+```properties
+MCR.URIResolver.xslIncludes.facets=%MCR.URIResolver.xslIncludes.facets%,rep/solr/response/facets/timebar.xsl
+MIR.Response.Facet.Custom=%MIR.Response.Facet.Custom%,mods.yearIssued
+```
+
+Use `MIR.Response.Facet.Custom.First` instead to show the time bar as first facet. The facet stays hidden until
+the time bar has data. The label is the message key `rep.facet.dateIssued`. The bars use the CSS variable
+`--timebar-color` of the `[data-timebar]` element, otherwise the background color of `.btn-secondary`.
+
+### Refereed
+
+Marks a publication as refereed (`yes`), not refereed (`no`) or explicitly undetermined (`undetermined`) in
+`mods:extension[@type='characteristics']/chars/@refereed`. Without a value, it is undetermined as well. Set
+`REP.Refereed.Inherit=true` to use the value of the nearest host or series instead, up to three levels up. An explicit
+`undetermined` stops the inheritance. To enable it, add the indexing and the metadata box field `refereed`:
+
+```properties
+MCR.URIResolver.xslImports.solr-document=%MCR.URIResolver.xslImports.solr-document%,rep/solr/indexing/refereed.xsl
+MCR.URIResolver.xslIncludes.metadatabox=%MCR.URIResolver.xslIncludes.metadatabox%,rep/object-page/boxes/metadata/refereed.xsl
+MIR.MetadataBox.Fields=%MIR.MetadataBox.Fields%,refereed
+```
+
+The position of `refereed` in `MIR.MetadataBox.Fields` sets its position in the metadata box.
+
+Place the field and the cleanup rule in the project's editor customization:
+
+```xml
+<xed:modify ref="admin.fields">
+  <xed:include ref="rep.extension.refereed" before="related.item.search.of.all.items" />
+</xed:modify>
+<xed:modify ref="cleanup-rules">
+  <xed:include ref="rep.refereed.cleanup-rules" />
+</xed:modify>
+```
+
+The Solr field `mods.refereed` holds `yes`, `no` or `undetermined`. To show it as facet, add it to `facet.field` of the
+`/find` request handler. Restrict values with the facet value visibility, e.g. only `yes` for guests and submitters:
+
+```properties
+MIR.Response.Facet.mods.refereed.Value.no.Roles=editor,admin
+MIR.Response.Facet.mods.refereed.Value.undetermined.Roles=editor,admin
+```
+
+The metadata page shows the value to users with one of the roles in `REP.Refereed.Roles`, empty (default) means all
+users including guests. Users with one of the roles in `REP.Refereed.Popover.Roles` (default `editor,admin`) also get
+a popover with the values of the publication and its hosts and series, the value in use is bold. The popover shows
+the genre of the classification `REP.Refereed.GenreClassId` (default `mir_genres`).
+
+| Property                         | Default        | Description                                          |
+|----------------------------------|----------------|------------------------------------------------------|
+| REP.Refereed.Inherit             | `false`        | `true` uses the value of the nearest host or series  |
+| REP.Refereed.Editor.Undetermined | `false`        | `true` offers `undetermined` as option in the editor |
+| REP.Refereed.Roles               |                | roles that see the value, empty means all            |
+| REP.Refereed.Popover.Roles       | `editor,admin` | roles that see the popover                           |
+| REP.Refereed.GenreClassId        | `mir_genres`   | genre classification shown in the popover            |
+
+Override these message keys to change the texts: `component.mods.metaData.dictionary.refereed` (label),
+`rep.refereed.value.*` (value on the metadata page and in the popover), `mir.characteristics.yes` and `.no`,
+`rep.editor.refereed.undetermined` (editor options), `rep.editor.refereed.help` (editor help) and
+`mir.response.facet.mods.refereed.*` (facet). With inheritance, change `rep.editor.refereed.help`, because an empty
+value is not undetermined then.
+
+The Solr field is always defined by reposis_common, remove it from the project's schema. Do not keep an own indexing
+of this field next to `rep/solr/indexing/refereed.xsl`: it is single-valued and indexing would fail. Remove a former
+`mods.refereed.public` field and its facet configuration.
+
+Reload the Solr configuration and rebuild the Solr metadata index afterwards.
+
+### Editor Templates
+
+`rep-editor-includes.xed` is added to `MIR.EditorForms.CustomIncludes` by default and provides templates that
+projects can use in their editor customization:
+
+| Template                     | Description                                                  |
+|------------------------------|--------------------------------------------------------------|
+| `rep.ddc.repeat`             | Dewey Decimal Classification (`DDC`), replaces `sdnb.repeat` |
+| `rep.extension.refereed`     | Refereed field, see [Refereed](#refereed)                    |
+| `rep.refereed.cleanup-rules` | Cleanup rule for the refereed field                          |
 
 ### GeoSearch
 
@@ -282,7 +409,7 @@ the [configurable instace concept](https://www.mycore.de/documentation/basics/ba
 
 There is also an editor specific property and an event handler which needs to be set in the mycore.properties:
 ```properties
-MIR.EditorForms.CustomIncludes=%MIR.EditorForms.CustomIncludes%,xslStyle:editor/mir2xeditor:webapp:editor/editor-agreement-customization.xed
+MIR.EditorForms.CustomIncludes=%MIR.EditorForms.CustomIncludes%,xslTransform:mir2xeditor:webapp:editor/editor-agreement-customization.xed
 MCR.EventHandler.MCRObject.019j.Class=de.gbv.reposis.agreement.VZGMailAgreementEventHandler
 ```
 
@@ -469,6 +596,17 @@ MCR.OAIDataProvider.MetadataFormat.codemeta.Namespace=http://www.w3.org/1999/02/
 MCR.OAIDataProvider.OAI2.Sets.codemeta.URI=webapp:oai/set_codemeta.xml
 MCR.OAIDataProvider.OAI2.Sets.codemeta.Query=mods.genre:software
 ```
+
+## Resolver Commands
+
+The following commands are available in the CLI and the WebCLI of every application using reposis-common. They only
+read data and print the results to the log.
+
+| Command | Description |
+|---------|-------------|
+| `show uri {uri}` | Resolves the URI and prints the resulting XML, e.g. `show uri mcrobject:mir_mods_00000001` |
+| `test enrichment data source {source} with {type} {value}` | Resolves the identifier with a single enrichment data source, e.g. `test enrichment data source DataCite with doi 10.5281/zenodo.1234`. Prints the URI built from `MCR.MODS.EnrichmentResolver.DataSource.{source}.{type}.URI`, the unfiltered result and whether the enricher uses it or why it ignores it (resolving failed, no `mods:mods`, empty or invalid MODS). |
+| `test enrichment configuration {config} with {type} {value}` | Enriches a publication that only has the given identifier with the enrichment configuration `MCR.MODS.EnrichmentResolver.DataSources.{config}`, e.g. `test enrichment configuration import with doi 10.5281/zenodo.1234`. Prints every step (data source results and the publication after each merge) and the enriched publication. |
 
 ## Development
 
