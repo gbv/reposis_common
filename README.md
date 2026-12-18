@@ -571,6 +571,17 @@ MCR.OAIDataProvider.OAI2.Sets.codemeta.URI=webapp:oai/set_codemeta.xml
 MCR.OAIDataProvider.OAI2.Sets.codemeta.Query=mods.genre:software
 ```
 
+## Resolver Commands
+
+The following commands are available in the CLI and the WebCLI of every application using reposis-common. They only
+read data and print the results to the log.
+
+| Command | Description |
+|---------|-------------|
+| `show uri {uri}` | Resolves the URI and prints the resulting XML, e.g. `show uri mcrobject:mir_mods_00000001` |
+| `test enrichment data source {source} with {type} {value}` | Resolves the identifier with a single enrichment data source, e.g. `test enrichment data source DataCite with doi 10.5281/zenodo.1234`. Prints the URI built from `MCR.MODS.EnrichmentResolver.DataSource.{source}.{type}.URI`, the unfiltered result and whether the enricher uses it or why it ignores it (resolving failed, no `mods:mods`, empty or invalid MODS). |
+| `test enrichment configuration {config} with {type} {value}` | Enriches a publication that only has the given identifier with the enrichment configuration `MCR.MODS.EnrichmentResolver.DataSources.{config}`, e.g. `test enrichment configuration import with doi 10.5281/zenodo.1234`. Prints every step (data source results and the publication after each merge) and the enriched publication. |
+
 ## Development
 
 You can add these to your ~/.mycore/(dev-)mir/.mycore.properties
